@@ -672,6 +672,9 @@ func (site *Site) collectMeters(key string, meters []config.Device[api.Meter]) [
 			Title: props.Title,
 			Icon:  props.Icon,
 		}
+		if d, ok := dev.(config.ConfigurableDevice[api.Meter]); ok {
+			mm[i].ID = d.ID()
+		}
 
 		// disabled at runtime, skipped until restart
 		if meter == nil {
@@ -862,6 +865,8 @@ func (site *Site) updateBatteryMeters() {
 	// meter error does not report the pack as empty (0%)
 	socFailed := lo.EveryBy(mm, func(m types.Measurement) bool { return m.Soc == nil })
 
+	price, co2, pvShare := metrics.BatteryValue()
+
 	// written from the meter goroutine, read via state and GetBatteryMaxDischargePower
 	site.Lock()
 
@@ -905,6 +910,7 @@ func (site *Site) updateBatteryMeters() {
 		return *m.ReturnEnergy
 	})
 	site.battery.Devices = mm
+	site.battery.Price, site.battery.Co2, site.battery.PvShare = price, co2, pvShare
 
 	battery := site.battery
 	site.Unlock()
