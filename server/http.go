@@ -96,6 +96,10 @@ func NewHTTPd(addr string, hub *SocketHub, custom Customization) *HTTPd {
 	// websocket
 	router.HandleFunc("/ws", socketHandler(hub))
 
+	for path, h := range service.PublicRoutes() {
+		router.Methods(http.MethodGet).Path(path).Handler(h)
+	}
+
 	// static - individual handlers per root and folders
 	static := router.PathPrefix("/").Subrouter()
 	static.Use(handlers.CompressHandler)
@@ -283,6 +287,7 @@ func (s *HTTPd) RegisterSiteHandlers(site site.API) {
 		"prioritysoc":                     {"POST", "/prioritysoc/{value:[0-9.]+}", floatHandler(site.SetPrioritySoc, site.GetPrioritySoc)},
 		"residualpower":                   {"POST", "/residualpower/{value:-?[0-9.]+}", floatHandler(site.SetResidualPower, site.GetResidualPower)},
 		"gridexportlimit":                 {"POST", "/gridexportlimit/{value:[0-9.]+}", floatHandler(site.SetGridExportLimit, site.GetGridExportLimit)},
+		"gridpeakbaseline":                {"POST", "/gridpeakbaseline/{value:[0-9.]+}", floatHandler(site.SetGridPeakBaseline, site.GetGridPeakBaseline)},
 		"profilepercentile":               {"POST", "/profilepercentile/{value:[0-9.]+}", floatPtrHandler(site.SetProfilePercentile, site.GetProfilePercentile)},
 		"profilepercentiledelete":         {"DELETE", "/profilepercentile", floatPtrHandler(site.SetProfilePercentile, site.GetProfilePercentile)},
 		"solaradjusted":                   {"POST", "/solaradjusted/{value:[01truefalse]+}", boolHandler(pass(site.SetSolarAdjusted), site.GetSolarAdjusted)},
@@ -502,6 +507,8 @@ func (s *HTTPd) RegisterSystemHandler(site *core.Site, pub publisher, cache *uti
 			"site":                 {"GET", "/site", siteHandler(site)},
 			"updatesite":           {"PUT", "/site", updateSiteHandler(site)},
 			"updatecountry":        {"PUT", "/country", updateCountryHandler(site)},
+			"location":             {"GET", "/location", locationHandler},
+			"updatelocation":       {"PUT", "/location", updateLocationHandler()},
 			"updatetimezone":       {"PUT", "/timezone", updateTimezoneHandler(pub)},
 			"updategridconnection": {"PUT", "/gridconnection", updateGridConnectionHandler(site)},
 		} {
